@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bir Not</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Merriweather:wght@300;400;700&family=Playfair+Display:wght@400;700&display=swap');
+
+        :root {
+            --envelope-width: 90vw;
+            --envelope-max-width: 400px;
+            --envelope-height: calc(var(--envelope-width) / 1.6);
+            --envelope-max-height: calc(var(--envelope-max-width) / 1.6);
+        }
+
+        body {
+            font-family: 'Merriweather', serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            overflow: hidden;
+            perspective: 1500px;
+            position: relative;
+        }
+
+        .envelope-container {
+            position: relative;
+            width: var(--envelope-width);
+            max-width: var(--envelope-max-width);
+            height: var(--envelope-height);
+            max-height: var(--envelope-max-height);
+            cursor: pointer;
+            transition: transform 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94), box-shadow 0.3s;
+            transform-style: preserve-3d;
+            border-radius: 10px;
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.25);
+            z-index: 2;
+        }
+
+        .envelope-container:hover {
+            transform: translateY(-15px) rotateX(7deg);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+        }
+        
+        .envelope-container.closed {
+            cursor: pointer;
+        }
+        
+        .envelope-container.open {
+            cursor: default;
+        }
+
+        .envelope {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-color: #d8c3a5;
+            border-radius: 10px;
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.25);
+            transform-style: preserve-3d;
+        }
+
+        .envelope-flap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 55%;
+            background-color: #c4ae95;
+            border-radius: 10px 10px 0 0;
+            transform-origin: top center;
+            transition: transform 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            z-index: 2;
+            box-shadow: inset 0 -5px 10px rgba(0, 0, 0, 0.15);
+        }
+
+        .envelope-container.open .envelope-flap {
+            transform: rotateX(180deg) translateZ(1px);
+        }
+
+        .click-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: 'Playfair Display', serif;
+            font-size: 1.8em;
+            color: #5d4a3e;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            opacity: 1;
+            transition: opacity 0.5s ease-out 0.3s;
+            z-index: 3;
+            user-select: none;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+        }
+
+        .envelope-container.open .click-text {
+            opacity: 0;
+        }
+        
+        .envelope-container.closed .click-text {
+            opacity: 1;
+        }
+
+        .letter-paper {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 80%;
+            height: auto;
+            max-width: 600px;
+            background-color: #ffffff;
+            border-radius: 8px;
+            padding: 30px;
+            box-sizing: border-box;
+            /* Kağıdın zarfın biraz içinde başlangıç pozisyonu */
+            transform: translate(-50%, calc(50% + var(--envelope-height) / 2)) rotateX(-90deg) scale(0.9); 
+            transform-origin: top center;
+            transition: transform 1.5s cubic-bezier(0.68, -0.55, 0.265, 1.55), opacity 0.8s ease-out 0.2s, box-shadow 0.3s;
+            z-index: 1;
+            opacity: 0;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            cursor: pointer;
+            transform-style: preserve-3d;
+        }
+        
+        .letter-paper-content {
+            transition: opacity 0.5s ease 1.0s;
+            opacity: 0;
+        }
+
+        .envelope-container.open .letter-paper-content {
+            opacity: 1;
+        }
+        
+        .letter-paper:hover {
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
+        }
+        
+        /* Kağıdın açılıp ortalanması */
+        .envelope-container.open .letter-paper {
+            transform: translate(-50%, -50%) rotateX(0deg) scale(1); /* Ortaya ve tam boyuta gelme */
+            opacity: 1;
+            z-index: 3;
+        }
+
+        /* Kağıdın zarfa yerleşme animasyonu */
+        .letter-paper.inserting {
+            animation: insert-into-envelope 1.5s forwards;
+            pointer-events: none;
+        }
+
+        @keyframes insert-into-envelope {
+            0% {
+                transform: translate(-50%, -50%) rotateX(0deg) scale(1);
+                opacity: 1;
+            }
+            50% {
+                transform: translate(-50%, -100%) rotateX(0deg) scale(0.9); /* Zarfın üstüne çıkma ve hafif küçülme */
+            }
+            100% {
+                transform: translate(-50%, calc(50% + var(--envelope-height) / 2)) rotateX(-90deg) scale(0.9); /* Zarfın içine girme ve başlangıç pozisyonuna dönme */
+                opacity: 0;
+            }
+        }
+        
+        .letter-content-text {
+            line-height: 1.8;
+            color: #333;
+            font-size: 1.0em;
+            margin-bottom: 20px;
+        }
+
+        .date {
+            text-align: right;
+            font-size: 0.95em;
+            color: #777;
+            margin-top: 20px;
+            border-top: 1px solid #eee;
+            padding-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="envelope-container closed" id="envelopeContainer">
+    <div class="envelope-flap"></div>
+    <div class="envelope"></div>
+    <div class="click-text">Aç</div>
+    <div class="letter-paper" id="theLetter">
+        <div class="letter-paper-content">
+            <div class="letter-content-text">
+                <p>Bu sayfayı bir gün tekrar düzenlemek için bıraktım. Şu an kanserle uğraşıyorum. Eğer iyileşirsem bu yazıyı silip, "iyileştim" diye bir şeyler yazarım. Eğer bu not böylece kalırsa, demek ki işler istediğim gibi gitmedi.</p>
+                <p>Ne kadar sürer bilmiyorum. Ama umarım bir gün bu notun yerini çok daha güzel bir haber alır.</p>
+                <div class="date" id="currentDate">04/09/2025</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const envelopeContainer = document.getElementById('envelopeContainer');
+    const letterPaper = document.getElementById('theLetter');
+    const letterContent = document.querySelector('.letter-paper-content');
+
+    let isEnvelopeOpen = false;
+
+    // Zarfı açma ve kağıdı çıkarma işlevi
+    envelopeContainer.addEventListener('click', () => {
+        if (!isEnvelopeOpen) {
+            envelopeContainer.classList.add('open');
+            envelopeContainer.classList.remove('closed');
+            isEnvelopeOpen = true;
+            
+            setTimeout(() => {
+                letterContent.style.opacity = '1';
+            }, 1000); 
+        }
+    });
+
+    // Kağıdı zarfa yerleştirme ve zarfı kapatma işlevi
+    letterPaper.addEventListener('click', () => {
+        if (isEnvelopeOpen) {
+            letterContent.style.opacity = '0'; 
+            letterPaper.classList.add('inserting');
+            
+            setTimeout(() => {
+                envelopeContainer.classList.remove('open');
+                envelopeContainer.classList.add('closed');
+                isEnvelopeOpen = false;
+                
+                setTimeout(() => {
+                    letterPaper.classList.remove('inserting');
+                }, 500); 
+                
+            }, 1500); 
+        }
+    });
+
+    // Tarih alanını otomatik doldurma
+    const dateElement = document.getElementById('currentDate');
+    const today = new Date();
+    const formattedDate = today.toLocaleDateString('tr-TR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+    }).replace(/\./g, '/');
+    dateElement.textContent = formattedDate;
+
+</script>
+
+</body>
+</html>
